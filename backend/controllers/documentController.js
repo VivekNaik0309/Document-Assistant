@@ -75,7 +75,11 @@ async function queryDocumentController(req, res, next) {
 
     res.json({
       answer: result.answer,
-      sources: result.sources || []
+      summary: result.summary || "",
+      keyPoints: result.key_points || [],
+      confidence: result.confidence || 0,
+      sources: result.sources || [],
+      sourceDetails: result.source_details || []
     });
   } catch (error) {
     next(error);

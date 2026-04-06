@@ -14,6 +14,42 @@ function makeId() {
   return Math.random().toString(36).slice(2, 11);
 }
 
+function buildStructuredAnswer(result: {
+  answer: string;
+  summary: string;
+  keyPoints: string[];
+  confidence: number;
+  sources: string[];
+}) {
+  const lines: string[] = [];
+  lines.push("Answer");
+  lines.push(result.answer || "No answer generated.");
+  lines.push("");
+  lines.push("Summary");
+  lines.push(result.summary || "No summary available.");
+
+  if (result.keyPoints?.length) {
+    lines.push("");
+    lines.push("Key Points");
+    for (const point of result.keyPoints) {
+      lines.push(`- ${point}`);
+    }
+  }
+
+  if (result.sources?.length) {
+    lines.push("");
+    lines.push("Sources");
+    for (const source of result.sources.slice(0, 4)) {
+      lines.push(`- ${source}`);
+    }
+  }
+
+  lines.push("");
+  lines.push(`Confidence: ${(Math.max(0, Math.min(1, result.confidence || 0)) * 100).toFixed(1)}%`);
+
+  return lines.join("\n");
+}
+
 async function streamText(text: string, onChunk: (partial: string, done: boolean) => void) {
   let acc = "";
   for (let i = 0; i < text.length; i += 2) {
@@ -70,7 +106,8 @@ export function ChatPanel() {
 
     try {
       const result = await askDocument(question, selectedDocIds);
-      await streamText(result.answer, (partial, done) => {
+      const structured = buildStructuredAnswer(result);
+      await streamText(structured, (partial, done) => {
         updateMessage(assistantMessage.id, partial, !done);
       });
     } catch (error) {

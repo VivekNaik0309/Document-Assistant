@@ -107,16 +107,36 @@ class RagPipeline:
         sentences = re.split(r"(?<=[.!?])\s+", text)
         return " ".join(sentences[:4])[:900]
 
+    def _extract_sentences(self, text: str, limit: int = 3) -> list[str]:
+        sentences = [
+            sentence.strip()
+            for sentence in re.split(r"(?<=[.!?])\s+", text)
+            if sentence.strip()
+        ]
+        return sentences[:limit]
+
+    def _format_source_entry(self, metadata: dict[str, Any], chunk: str, score: float) -> dict[str, Any]:
+        return {
+            "docId": metadata.get("doc_id", "unknown"),
+            "chunkIndex": metadata.get("chunk_index", -1),
+            "score": max(0.0, min(1.0, score)),
+            "snippet": chunk[:220]
+        }
+
     def answer(self, question: str, document_ids: list[str]) -> dict[str, Any]:
         q_vector = embed_query(question)
         result = self.vector_store.query(q_vector, document_ids, top_k=6)
 
         docs = result.get("documents", [[]])[0]
         metadatas = result.get("metadatas", [[]])[0]
+        distances = result.get("distances", [[]])[0]
 
         if not docs:
             return {
                 "answer": "I could not find relevant context in the selected documents.",
+                "summary": "No relevant context found.",
+                "key_points": [],
+                "confidence": 0.0,
                 "sources": []
             }
 
@@ -137,8 +157,31 @@ class RagPipeline:
         else:
             answer = f"Based on the document context, here is the most relevant information:\n\n{docs[0][:900]}"
 
-        sources = [f"{meta.get('doc_id')}#chunk-{meta.get('chunk_index')}" for meta in metadatas]
-        return {"answer": answer, "sources": sources}
+        source_entries: list[dict[str, Any]] = []
+        source_refs: list[str] = []
+        confidence_scores: list[float] = []
+
+        for idx, chunk in enumerate(docs):
+            metadata = metadatas[idx] if idx < len(metadatas) else {}
+            distance = float(distances[idx]) if idx < len(distances) else 1.0
+            score = max(0.0, 1.0 - distance)
+            source_entries.append(self._format_source_entry(metadata, chunk, score))
+            source_refs.append(f"{metadata.get('doc_id', 'unknown')}#chunk-{metadata.get('chunk_index', -1)}")
+            confidence_scores.append(score)
+
+        answer_sentences = self._extract_sentences(answer, limit=4)
+        summary = answer_sentences[0] if answer_sentences else answer[:180]
+        key_points = answer_sentences[1:4] if len(answer_sentences) > 1 else self._extract_sentences(docs[0], limit=3)
+        confidence = sum(confidence_scores) / len(confidence_scores) if confidence_scores else 0.0
+
+        return {
+            "answer": answer,
+            "summary": summary,
+            "key_points": key_points,
+            "confidence": round(confidence, 3),
+            "sources": source_refs,
+            "source_details": source_entries
+        }
 
     def semantic_search(self, query: str, document_ids: list[str]) -> dict[str, Any]:
         q_vector = embed_query(query)

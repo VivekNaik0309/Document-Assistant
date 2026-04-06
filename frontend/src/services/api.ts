@@ -37,7 +37,14 @@ export async function uploadDocument(file: File): Promise<DocItem> {
 }
 
 export async function askDocument(question: string, documentIds: string[]) {
-  return request<{ answer: string; sources: string[] }>("/query", {
+  return request<{
+    answer: string;
+    summary: string;
+    keyPoints: string[];
+    confidence: number;
+    sources: string[];
+    sourceDetails: Array<{ docId: string; chunkIndex: number; score: number; snippet: string }>;
+  }>("/query", {
     method: "POST",
     body: JSON.stringify({ question, documentIds })
   });
