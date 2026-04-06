@@ -1,0 +1,59 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 210 24% 97%;
+  --panel: 0 0% 100%;
+  --border: 214 22% 90%;
+  --text: 222 47% 11%;
+  --muted: 215 16% 46%;
+  --brand: 201 96% 38%;
+  --success: 160 84% 32%;
+  --danger: 0 72% 48%;
+}
+
+.dark {
+  --bg: 222 47% 9%;
+  --panel: 222 35% 13%;
+  --border: 218 25% 22%;
+  --text: 210 20% 96%;
+  --muted: 217 14% 67%;
+  --brand: 190 92% 50%;
+  --success: 154 70% 45%;
+  --danger: 0 65% 55%;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  font-family: "Segoe UI", "SF Pro Text", "Inter", sans-serif;
+  color: hsl(var(--text));
+  background:
+    radial-gradient(circle at 20% 10%, rgba(14, 165, 233, 0.11), transparent 40%),
+    radial-gradient(circle at 90% 20%, rgba(34, 197, 94, 0.09), transparent 35%),
+    linear-gradient(180deg, hsl(var(--bg)) 0%, hsl(var(--bg)) 100%);
+}
+
+.panel {
+  @apply rounded-2xl border bg-panel shadow-soft;
+}
+
+.skeleton {
+  background: linear-gradient(110deg, rgba(148, 163, 184, 0.15) 8%, rgba(148, 163, 184, 0.3) 18%, rgba(148, 163, 184, 0.15) 33%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+@keyframes shimmer {
+  to {
+    background-position-x: -200%;
+  }
+}

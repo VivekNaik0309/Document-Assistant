@@ -1,0 +1,22 @@
+# Node
+node_modules/
+frontend/.next/
+frontend/out/
+backend/node_modules/
+
+# Python
+ml-service/.venv/
+ml-service/__pycache__/
+ml-service/.pytest_cache/
+*.pyc
+
+# Runtime
+backend/uploads/*
+!backend/uploads/.gitkeep
+ml-service/.chroma/
+.env
+**/.env
+
+# OS
+.DS_Store
+Thumbs.db
